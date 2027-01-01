@@ -55,6 +55,60 @@ To keep documentation clean and easy to update, detailed technical documents are
 - USB Bulk IN/OUT communication  
 - StatusLink / PanelLink protocol support  
 
+### Display support
+
+The INF matches USB vendor ID `4E58` and product ID `1001`, including interface
+`MI_00`. The driver requires a Status-Link-reported firmware version of at least
+700. A matching USB ID alone does not guarantee that a device or firmware has
+been tested.
+
+The driver's `BeadaPanelScreenPreferedMode` table maps the model identifier
+(`os_version`) reported by Status-Link to a preferred mode in
+`s_KnownMonitorModes`. These are driver-selected width × height values, not a
+product specification or a complete list of supported devices. They can differ
+from the default resolution reported by Status-Link. Using a mode suited to the
+panel's physical framebuffer can avoid device-side processing such as rotation,
+potentially improving throughput and latency. Unlike the Linux DRM driver, this
+driver does not fall back to the Status-Link resolution for unmapped IDs.
+
+| Status-Link model ID | Preferred mode (pixels) |
+| --- | --- |
+| 0, 1 | 800 × 480 |
+| 2, 15, 16 | 480 × 1280 |
+| 3, 13 | 320 × 480 |
+| 4, 14 | 480 × 800 |
+| 17, 18 | 480 × 480 |
+| 19 | 400 × 1280 |
+| 20, 255 | 480 × 854 |
+| 21, 24 | 480 × 1920 |
+| 22, 25 | 462 × 1920 |
+| 23, 26 | 440 × 1920 |
+
+These are the explicitly assigned IDs in
+[`Driver.cpp`](panel-link_usb_graphics/Driver.cpp); unassigned IDs use the
+default mode, 800 × 480. Actual mode availability depends on
+the Windows display stack and the device. See the
+[BeadaPanel wiki](https://elinux.org/BeadaPanel) for product information.
+
+### USB communication
+
+The driver selects USB interface 0 and uses bulk pipes for two protocols:
+
+- **Status-Link** sends control requests and reads replies. The driver queries
+  panel information, sets the panel time and sends brightness commands.
+- **Panel-Link** sends display data through a bulk OUT pipe. The protocol
+  supports many media formats, but this driver sends raw
+  `image/x-raw, format=BGR16` frames. It converts the acquired Windows display
+  surface to 16-bit pixel data, sends a start tag with the frame dimensions
+  when they change, and transmits full-frame buffers asynchronously.
+
+The implementation identifies the configured pipes by index: 1 for Panel-Link
+OUT, 2 for Status-Link IN and 3 for Status-Link OUT. These are pipe indices,
+not necessarily USB endpoint numbers. The protocol specifications are linked
+in the Documentation section above; the packet implementations are in
+[`PanelLinkProtocol.c`](panel-link_usb_graphics/PanelLinkProtocol.c) and
+[`StatusLinkProtocol.c`](panel-link_usb_graphics/StatusLinkProtocol.c).
+
 ---
 
 ## 📦 Driver Files
