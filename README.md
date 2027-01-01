@@ -36,7 +36,7 @@ The implementation identifies the configured pipes by index: 1 for Panel-Link OU
 
 The INF matches USB vendor ID `4E58` and product ID `1001`, including interface `MI_00`. The driver requires a Status-Link-reported firmware version of at least **700**. A matching USB ID alone does not guarantee that a device or firmware has been tested.
 
-The driver's `BeadaPanelScreenPreferedMode` table maps the model identifier (`os_version`) reported by Status-Link to a preferred Windows display mode. The table below lists those modes alongside the model names and active-area dimensions. The model names and dimensions follow the Linux DRM driver's `santa_claus` table and the [BeadaPanel wiki](https://elinux.org/BeadaPanel). Windows modes are driver parameters, not a complete product catalogue or independent product specifications; the selected orientation may differ from the panel's physical orientation to avoid device-side processing such as rotation. Unmapped model IDs use the driver's default 800 × 480 mode.
+The driver's `BeadaPanelScreenPreferedMode` table maps the model identifier (`os_version`) reported by Status-Link to a preferred Windows display mode. The table below lists those modes alongside the model names and active-area dimensions. The model names and dimensions follow the Linux DRM driver's `santa_claus` table and the [BeadaPanel wiki](https://elinux.org/BeadaPanel). Windows modes are driver parameters, not a complete product catalogue or independent product specifications; the selected orientation may differ from the panel's physical orientation to avoid device-side processing such as rotation. Unmapped model IDs use the driver's default 800 × 480 mode; ID 255 is explicitly mapped to 480 × 854.
 
 | Model | Status-Link model ID | Windows preferred mode (pixels) | Active area (mm) |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ The driver's `BeadaPanelScreenPreferedMode` table maps the model identifier (`os
 | 8, Y | 21, 24 | 480 × 1920 | 54 × 219 |
 | 9, Z | 23, 26 | 462 × 1920 | 55 × 226 |
 | 11, X | 22, 25 | 440 × 1920 | 58 × 253 |
-| Unidentified | 255 | 480 × 854 | Not listed |
+| Not specified | 255 (explicit mapping) | 480 × 854 | Not listed |
 
 The Windows preferred modes come from [`Driver.cpp`](panel-link_usb_graphics/Driver.cpp). Actual mode availability depends on the Windows display stack and the connected device.
 
