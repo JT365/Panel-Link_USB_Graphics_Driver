@@ -21,36 +21,6 @@ This project provides a complete implementation of a USB‑to‑virtual‑displa
 
 ---
 
-## 🖥 Display Support
-
-The INF matches USB vendor ID `4E58` and product ID `1001`, including interface `MI_00`. The driver requires a Status-Link-reported firmware version of at least **700**. A matching USB ID alone does not guarantee that a device or firmware has been tested.
-
-The driver's `BeadaPanelScreenPreferedMode` table maps the model identifier (`os_version`) reported by Status-Link to a preferred Windows display mode. The table below combines those modes with the model names, panel resolutions and active-area dimensions listed by the Linux DRM driver's `santa_claus` table. Linux panel resolution and Windows preferred mode can differ in orientation: the Windows mode is selected to suit the panel's physical framebuffer and may avoid device-side processing such as rotation, potentially improving throughput and latency. These are driver parameters, not a complete product catalogue or independent product specifications. Unmapped model IDs use the driver's default 800 × 480 mode.
-
-| Model | Status-Link model ID | Linux DRM driver mode (pixels) | Windows preferred mode (pixels) | Active area (mm) |
-| --- | --- | --- | --- | --- |
-| 2 | 17 | 480 × 480 | 480 × 480 | 53 × 53 |
-| 2W | 18 | 480 × 480 | 480 × 480 | 70 × 70 |
-| 3 | 3 | 320 × 480 | 320 × 480 | 40 × 62 |
-| 3C | 13 | 480 × 320 | 320 × 480 | 62 × 40 |
-| 4 | 4 | 480 × 800 | 480 × 800 | 56 × 94 |
-| 4C | 14 | 800 × 480 | 480 × 800 | 94 × 56 |
-| 5, 5C, 5T | 0, 10, 11 | 800 × 480 | 800 × 480 | 108 × 65 |
-| 7 | 1 | Not listed | 800 × 480 | Not listed |
-| 5S | 20 | 480 × 854 | 480 × 854 | 62 × 110 |
-| 6 | 2 | 480 × 1280 | 480 × 1280 | 60 × 161 |
-| 6C, 6S | 15, 16 | 1280 × 480 | 480 × 1280 | 161 × 60 |
-| 7C | 12 | 800 × 480 | 800 × 480 | 62 × 110 |
-| 7S | 19 | 1280 × 400 | 400 × 1280 | 190 × 59 |
-| 8, Y | 21, 24 | 480 × 1920 | 480 × 1920 | 54 × 219 |
-| 9, Z | 23, 26 | 462 × 1920 | 462 × 1920 | 55 × 226 |
-| 11, X | 22, 25 | 440 × 1920 | 440 × 1920 | 58 × 253 |
-| Unidentified | 255 | Not listed | 480 × 854 | Not listed |
-
-The Windows preferred modes come from [`Driver.cpp`](panel-link_usb_graphics/Driver.cpp); the DRM modes and physical parameters come from the [Linux driver's `santa_claus` table](https://github.com/JT365/beada/blob/mint-7.0.0/src/beada_device.c). Model names and dimensions are also listed in the [BeadaPanel wiki](https://elinux.org/BeadaPanel). Actual mode availability depends on the Windows display stack and the connected device.
-
----
-
 ## 🔌 USB Communication
 
 The driver selects USB interface 0 and uses bulk pipes for two protocols:
@@ -59,6 +29,36 @@ The driver selects USB interface 0 and uses bulk pipes for two protocols:
 - **Panel-Link** sends display data through a bulk OUT pipe. The protocol supports many media formats, but this driver uses the format string `"image/x-raw, format=BGR16, height=<height>, width=<width>, framerate=0/1"`. This string describes the stream to the panel; `BGR16` is the format-string value, not a claim about the original Windows surface's pixel format. The driver converts the acquired display surface to 16-bit pixel data, sends a start tag when frame dimensions change, and transmits full-frame buffers asynchronously.
 
 The implementation identifies the configured pipes by index: 1 for Panel-Link OUT, 2 for Status-Link IN and 3 for Status-Link OUT. These are pipe indices, not necessarily USB endpoint numbers. The protocol specifications are linked in the Documentation section below; the packet implementations are in [`PanelLinkProtocol.c`](panel-link_usb_graphics/PanelLinkProtocol.c) and [`StatusLinkProtocol.c`](panel-link_usb_graphics/StatusLinkProtocol.c).
+
+---
+
+## 🖥 Display Support
+
+The INF matches USB vendor ID `4E58` and product ID `1001`, including interface `MI_00`. The driver requires a Status-Link-reported firmware version of at least **700**. A matching USB ID alone does not guarantee that a device or firmware has been tested.
+
+The driver's `BeadaPanelScreenPreferedMode` table maps the model identifier (`os_version`) reported by Status-Link to a preferred Windows display mode. The table below lists those modes alongside the model names and active-area dimensions. The model names and dimensions follow the Linux DRM driver's `santa_claus` table and the [BeadaPanel wiki](https://elinux.org/BeadaPanel). Windows modes are driver parameters, not a complete product catalogue or independent product specifications; the selected orientation may differ from the panel's physical orientation to avoid device-side processing such as rotation. Unmapped model IDs use the driver's default 800 × 480 mode.
+
+| Model | Status-Link model ID | Windows preferred mode (pixels) | Active area (mm) |
+| --- | --- | --- | --- |
+| 2 | 17 | 480 × 480 | 53 × 53 |
+| 2W | 18 | 480 × 480 | 70 × 70 |
+| 3 | 3 | 320 × 480 | 40 × 62 |
+| 3C | 13 | 320 × 480 | 62 × 40 |
+| 4 | 4 | 480 × 800 | 56 × 94 |
+| 4C | 14 | 480 × 800 | 94 × 56 |
+| 5, 5C, 5T | 0, 10, 11 | 800 × 480 | 108 × 65 |
+| 7 | 1 | 800 × 480 | Not listed |
+| 5S | 20 | 480 × 854 | 62 × 110 |
+| 6 | 2 | 480 × 1280 | 60 × 161 |
+| 6C, 6S | 15, 16 | 480 × 1280 | 161 × 60 |
+| 7C | 12 | 800 × 480 | 62 × 110 |
+| 7S | 19 | 400 × 1280 | 190 × 59 |
+| 8, Y | 21, 24 | 480 × 1920 | 54 × 219 |
+| 9, Z | 23, 26 | 462 × 1920 | 55 × 226 |
+| 11, X | 22, 25 | 440 × 1920 | 58 × 253 |
+| Unidentified | 255 | 480 × 854 | Not listed |
+
+The Windows preferred modes come from [`Driver.cpp`](panel-link_usb_graphics/Driver.cpp). Actual mode availability depends on the Windows display stack and the connected device.
 
 ---
 
